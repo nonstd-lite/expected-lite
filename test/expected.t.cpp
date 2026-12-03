@@ -2123,6 +2123,35 @@ CASE( "make_expected_from_call(): void return type" "[.deprecated]" )
 #endif
 }
 
+#if !nsel_USES_STD_EXPECTED && nsel_P2505R >= 3
+CASE( "detail::invoke(): various test [describe]" "[monadic p2505r3]" )
+{
+    struct A {
+      int x;
+      constexpr int get() const { return x; }
+      constexpr int get2(char) const { return x; }
+    };
+    static_assert( nonstd::expected_lite::detail::invoke( &A::x, A{21} ) == 21, "" );
+    EXPECT( nonstd::expected_lite::detail::invoke( &MoveOnly::x, MoveOnly(42) ) == 42 );
+    constexpr A lval{ 7 };
+    static_assert( nonstd::expected_lite::detail::invoke( &A::x, lval ) == 7, "" );
+    A mut_lval{ 12 };
+    std::reference_wrapper<A> ref{ mut_lval };
+    const std::reference_wrapper<const A> cref{ lval };
+    EXPECT( nonstd::expected_lite::detail::invoke( &A::x, ref ) == 12 );
+    EXPECT( nonstd::expected_lite::detail::invoke( &A::x, cref ) == 7 );
+    static_assert( nonstd::expected_lite::detail::invoke(&A::x, &lval) == 7, "" );
+    static_assert( nonstd::expected_lite::detail::invoke(&A::get, &lval) == 7, "" );
+    static_assert( nonstd::expected_lite::detail::invoke(&A::get, A{77}) == 77, "" );
+    EXPECT( nonstd::expected_lite::detail::invoke(&A::get, ref) == 12 );
+    EXPECT( nonstd::expected_lite::detail::invoke(&A::get, cref) == 7 );
+    static_assert( nonstd::expected_lite::detail::invoke(&A::get2, &lval, 'a') == 7, "" );
+    static_assert( nonstd::expected_lite::detail::invoke(&A::get2, A{77}, 'a') == 77, "" );
+    EXPECT( nonstd::expected_lite::detail::invoke(&A::get2, ref, 'a') == 12 );
+    EXPECT( nonstd::expected_lite::detail::invoke(&A::get2, cref, 'a') == 7 );
+}
+#endif // nsel_USES_STD_EXPECTED && nsel_P2505R >= 3
+
 CASE( "tweak header: reads tweak header if supported " "[tweak]" )
 {
 #if expected_HAVE_TWEAK_HEADER
@@ -2137,7 +2166,7 @@ CASE( "tweak header: reads tweak header if supported " "[tweak]" )
 
 // issue #15, https://github.com/martinmoene/expected-dark/issues/15
 
-CASE( "issue-15d" )
+CASE( "issue-15d"  "[.issue-15d-test]")
 {
     nonstd::expected< int, std::error_code > e = 12;
     (void)e.value();
@@ -2145,7 +2174,7 @@ CASE( "issue-15d" )
 
 // issue #15, https://github.com/martinmoene/expected-lite/issues/15
 
-CASE( "issue-15" )
+CASE( "issue-15"  "[.issue-15-test]")
 {
     (void) nonstd::expected< int, int >( 12).value();
 }
@@ -2196,7 +2225,7 @@ nonstd::expected< MyNonCopyableObject, Error > create_moveable()
 
 } // namespace issue_32
 
-CASE( "pr-41" )
+CASE( "pr-41" "[.pr-41-test]" )
 {
     expected<int, int> a{7};
     const expected<int, int> ca{7};
@@ -2261,7 +2290,7 @@ struct NonMovableNonCopyable
 };
 } // namespace issue_59
 
-CASE( "issue-58" )
+CASE( "issue-58" "[.issue-58-test]" )
 {
     static_assert( !std::is_copy_constructible<issue_59::NonMovableNonCopyable>::value, "is not copy constructible" );
     static_assert( !std::is_move_constructible<issue_59::NonMovableNonCopyable>::value, "is not move constructible" );
@@ -2285,39 +2314,10 @@ namespace issue_70 {
     };
 } // namespace issue_70
 
-CASE("issue-70")
+CASE("issue-70" "[.issue-70-test]")
 {
     nonstd::expected<issue_70::overload_addressof, int> e;
 }
-
-#if !nsel_USES_STD_EXPECTED && nsel_P2505R >= 3
-CASE( "invoke" )
-{
-    struct A {
-      int x;
-      constexpr int get() const { return x; }
-      constexpr int get2(char) const { return x; }
-    };
-    static_assert( nonstd::expected_lite::detail::invoke( &A::x, A{21} ) == 21, "" );
-    EXPECT( nonstd::expected_lite::detail::invoke( &MoveOnly::x, MoveOnly(42) ) == 42 );
-    constexpr A lval{ 7 };
-    static_assert( nonstd::expected_lite::detail::invoke( &A::x, lval ) == 7, "" );
-    A mut_lval{ 12 };
-    std::reference_wrapper<A> ref{ mut_lval };
-    const std::reference_wrapper<const A> cref{ lval };
-    EXPECT( nonstd::expected_lite::detail::invoke( &A::x, ref ) == 12 );
-    EXPECT( nonstd::expected_lite::detail::invoke( &A::x, cref ) == 7 );
-    static_assert( nonstd::expected_lite::detail::invoke(&A::x, &lval) == 7, "" );
-    static_assert( nonstd::expected_lite::detail::invoke(&A::get, &lval) == 7, "" );
-    static_assert( nonstd::expected_lite::detail::invoke(&A::get, A{77}) == 77, "" );
-    EXPECT( nonstd::expected_lite::detail::invoke(&A::get, ref) == 12 );
-    EXPECT( nonstd::expected_lite::detail::invoke(&A::get, cref) == 7 );
-    static_assert( nonstd::expected_lite::detail::invoke(&A::get2, &lval, 'a') == 7, "" );
-    static_assert( nonstd::expected_lite::detail::invoke(&A::get2, A{77}, 'a') == 77, "" );
-    EXPECT( nonstd::expected_lite::detail::invoke(&A::get2, ref, 'a') == 12 );
-    EXPECT( nonstd::expected_lite::detail::invoke(&A::get2, cref, 'a') == 7 );
-}
-#endif // nsel_USES_STD_EXPECTED && nsel_P2505R >= 3
 
 // -----------------------------------------------------------------------
 //  using as optional

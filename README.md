@@ -11,7 +11,7 @@
 - [Dependencies](#dependencies)
 - [Installation](#installation)
 - [Synopsis](#synopsis)
-- [Comparison with like types](#comparison)
+- [Comparison with like types](#comparison-with-like-types)
 - [Reported to work with](#reported-to-work-with)
 - [Implementation notes](#implementation-notes)
 - [Other implementations of expected](#other-implementations-of-expected)
@@ -517,6 +517,7 @@ operators: Provides expected relational operators
 operators: Provides expected relational operators (void)
 swap: Allows expected to be swapped
 std::hash: Allows to compute hash value for expected
+detail::invoke(): various test [describe][monadic p2505r3]
 tweak header: reads tweak header if supported [tweak]
 ```
 
