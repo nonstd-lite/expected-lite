@@ -437,8 +437,10 @@ expected: Allows to move-construct from expected; value, non-explicit converting
 expected: Allows to move-construct from expected; error, non-explicit converting
 expected: Allows to forward-construct from value, explicit converting
 expected: Allows to forward-construct from value, non-explicit converting
+expected: Allows to construct from const and volatile value, lvalue, moved lvalue
 expected: Allows to in-place-construct value
 expected: Allows to in-place-construct value from initializer_list
+expected: Allows to in-place construct from volatile value, initializer_list
 expected: Allows to copy-construct from unexpected, explicit converting
 expected: Allows to copy-construct from unexpected, non-explicit converting
 expected: Allows to move-construct from unexpected, explicit converting
@@ -516,8 +518,6 @@ operators: Provides expected relational operators (void)
 swap: Allows expected to be swapped
 std::hash: Allows to compute hash value for expected
 tweak header: reads tweak header if supported [tweak]
-expected<T, E>: Allows const and volatile value construction
-expected<T, E>: Allows volatile value emplacement
 ```
 
 </p>
