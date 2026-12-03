@@ -2300,3 +2300,39 @@ template< typename T >
 using optional = expected<T, nullopt_t>;
 
 #endif
+
+CASE( "expected<T, E>: Allows const and volatile value construction" )
+{
+    expected<const int, int> c;
+    expected<volatile int, int> v;
+    expected<const volatile int, int> cv( 42 );
+
+    EXPECT( c.value() == 0 );
+    EXPECT( v.value() == 0 );
+    EXPECT( cv.value() == 42 );
+
+    const volatile int input = 7;
+    expected<volatile int, int> from_lvalue( input );
+    expected<volatile int, int> copy( from_lvalue );
+    expected<volatile int, int> moved( std::move( from_lvalue ) );
+
+    EXPECT( copy.value() == 7 );
+    EXPECT( moved.value() == 7 );
+}
+
+CASE( "expected<T, E>: Allows volatile value emplacement" )
+{
+    expected<volatile int, int> value( make_unexpected( 7 ) );
+    EXPECT( value.emplace( 42 ) == 42 );
+    EXPECT( value.value() == 42 );
+
+    expected<volatile InitList, int> list( in_place, { 1, 2 }, 'a' );
+    EXPECT( list.value().c == 'a' );
+    expected<const InitList, int> const_list( in_place, { 3, 4 }, 'b' );
+    EXPECT( const_list.value().c == 'b' );
+
+    expected<volatile NonMovableNonCopyable, int> immovable;
+    EXPECT( immovable.has_value() );
+    expected<volatile NonMovableNonCopyable, int> immovable_in_place( in_place );
+    EXPECT( immovable_in_place.has_value() );
+}

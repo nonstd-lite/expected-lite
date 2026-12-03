@@ -595,7 +595,7 @@ public:
 
     void construct_value()
     {
-        new( std11::addressof(m_value) ) value_type();
+        ::new( const_cast<void *>(static_cast<const volatile void *>(value_ptr())) ) value_type();
     }
 
     // void construct_value( value_type const & e )
@@ -611,13 +611,13 @@ public:
     template< class... Args >
     void emplace_value( Args&&... args )
     {
-        new( std11::addressof(m_value) ) value_type( std::forward<Args>(args)...);
+        ::new( const_cast<void *>(static_cast<const volatile void *>(value_ptr())) ) value_type( std::forward<Args>(args)...);
     }
 
     template< class U, class... Args >
     void emplace_value( std::initializer_list<U> il, Args&&... args )
     {
-        new( std11::addressof(m_value) ) value_type( il, std::forward<Args>(args)... );
+        ::new( const_cast<void *>(static_cast<const volatile void *>(value_ptr())) ) value_type( il, std::forward<Args>(args)... );
     }
 
     void destruct_value()
@@ -741,29 +741,29 @@ public:
 
     void construct_value()
     {
-        new( std11::addressof(m_value) ) value_type();
+        ::new( const_cast<void *>(static_cast<const volatile void *>(value_ptr())) ) value_type();
     }
 
     void construct_value( value_type const & e )
     {
-        new( std11::addressof(m_value) ) value_type( e );
+        ::new( const_cast<void *>(static_cast<const volatile void *>(value_ptr())) ) value_type( e );
     }
 
     void construct_value( value_type && e )
     {
-        new( std11::addressof(m_value) ) value_type( std::move( e ) );
+        ::new( const_cast<void *>(static_cast<const volatile void *>(value_ptr())) ) value_type( std::move( e ) );
     }
 
     template< class... Args >
     void emplace_value( Args&&... args )
     {
-        new( std11::addressof(m_value) ) value_type( std::forward<Args>(args)...);
+        ::new( const_cast<void *>(static_cast<const volatile void *>(value_ptr())) ) value_type( std::forward<Args>(args)...);
     }
 
     template< class U, class... Args >
     void emplace_value( std::initializer_list<U> il, Args&&... args )
     {
-        new( std11::addressof(m_value) ) value_type( il, std::forward<Args>(args)... );
+        ::new( const_cast<void *>(static_cast<const volatile void *>(value_ptr())) ) value_type( il, std::forward<Args>(args)... );
     }
 
     void destruct_value()
