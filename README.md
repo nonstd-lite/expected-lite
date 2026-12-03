@@ -516,6 +516,8 @@ operators: Provides expected relational operators (void)
 swap: Allows expected to be swapped
 std::hash: Allows to compute hash value for expected
 tweak header: reads tweak header if supported [tweak]
+expected<T, E>: Allows const and volatile value construction
+expected<T, E>: Allows volatile value emplacement
 ```
 
 </p>
