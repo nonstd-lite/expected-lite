@@ -1115,6 +1115,31 @@ CASE( "expected: Allows to be swapped" )
     }
 }
 
+CASE( "expected: Destroys the old error after swapping value and error" )
+{
+    struct SharedError
+    {
+        std::shared_ptr<int> resource;
+
+        explicit SharedError( std::shared_ptr<int> const & resource ) : resource( resource ) {}
+        SharedError( SharedError const & ) = default;
+        SharedError & operator=( SharedError const & ) = default;
+    };
+
+    auto resource = std::make_shared<int>( 7 );
+    {
+        expected<int, SharedError> success;
+        expected<int, SharedError> failure{ unexpect, resource };
+
+        success.swap( failure );
+
+        EXPECT( failure );
+        EXPECT( !success );
+        EXPECT( resource.use_count() == 2 );
+    }
+    EXPECT( resource.use_count() == 1 );
+}
+
 // x.x.4.5 expected<> observers
 
 CASE( "expected: Allows to observe its value via a pointer" )

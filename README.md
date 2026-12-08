@@ -458,6 +458,7 @@ expected: Allows to move-assign from move-only unexpected
 expected: Allows to emplace value
 expected: Allows to emplace value from initializer_list
 expected: Allows to be swapped
+expected: Destroys the old error after swapping value and error
 expected: Allows to observe its value via a pointer
 expected: Allows to observe its value via a pointer to constant
 expected: Allows to modify its value via a pointer
