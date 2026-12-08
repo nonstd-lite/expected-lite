@@ -500,6 +500,7 @@ expected<void>: Allows to move-assign from expected, value
 expected<void>: Allows to move-assign from expected, error
 expected<void>: Allows to emplace value
 expected<void>: Allows to be swapped
+expected<void>: Destroys the old error after swapping value and error
 expected<void>: Allows to observe if it contains a value (or error)
 expected<void>: Allows to observe its value
 expected<void>: Allows to observe its error
