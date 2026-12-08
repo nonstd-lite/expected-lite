@@ -10,6 +10,7 @@
 //   by Vicente J. Botet Escriba and Pierre Talbot, http:://wg21.link/p0323
 
 #include <cassert>
+#include <memory>
 #include "expected-main.t.hpp"
 
 #ifndef nsel_CONFIG_CONFIRMS_COMPILATION_ERRORS
@@ -1661,6 +1662,31 @@ CASE( "expected<void>: Allows to be swapped" )
         EXPECT( e1.error() == '1' );
     }
     }
+}
+
+CASE( "expected<void>: Destroys the old error after swapping value and error" )
+{
+    struct SharedError
+    {
+        std::shared_ptr<int> resource;
+
+        explicit SharedError( std::shared_ptr<int> const & resource ) : resource( resource ) {}
+        SharedError( SharedError const & ) = default;
+        SharedError & operator=( SharedError const & ) = default;
+    };
+
+    auto resource = std::make_shared<int>( 7 );
+    {
+        expected<void, SharedError> success;
+        expected<void, SharedError> failure{ unexpect, resource };
+
+        success.swap( failure );
+
+        EXPECT( failure );
+        EXPECT( !success );
+        EXPECT( resource.use_count() == 2 );
+    }
+    EXPECT( resource.use_count() == 1 );
 }
 
 // x.x.4.5 expected<void> observers
