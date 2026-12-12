@@ -222,6 +222,11 @@ endif()
 
 enable_testing()
 
+add_executable( ${PROGRAM}-assert.t expected-assert.t.cpp )
+target_link_libraries( ${PROGRAM}-assert.t PRIVATE ${PACKAGE} )
+target_compile_features( ${PROGRAM}-assert.t PRIVATE cxx_std_11 )
+add_test( NAME test-custom-assert COMMAND ${PROGRAM}-assert.t )
+
 if( HAS_STD_FLAGS )
 #    # unconditionally add C++98 variant for MSVC:
 #    add_test(     NAME test-cpp98     COMMAND ${PROGRAM}-cpp98.t )
