@@ -291,6 +291,12 @@ namespace nonstd {
 #include <type_traits>
 #include <utility>
 
+// Configure assertion handling for the nonstd implementation:
+
+#ifndef nsel_CONFIG_ASSERT
+# define nsel_CONFIG_ASSERT(condition) assert(condition)
+#endif
+
 // additional includes:
 
 #if nsel_CONFIG_WIN32_LEAN_AND_MEAN
@@ -1745,7 +1751,7 @@ struct error_traits
 #if nsel_CONFIG_NO_EXCEPTIONS_SEH
         RaiseException( EXCEPTION_ACCESS_VIOLATION, EXCEPTION_NONCONTINUABLE, 0, NULL );
 #else
-        assert( false && detail::text("throw bad_expected_access<Error>{ e };") );
+        nsel_CONFIG_ASSERT( false && detail::text("throw bad_expected_access<Error>{ e };") );
 #endif
     }
 };
@@ -1758,7 +1764,7 @@ struct error_traits< std::exception_ptr >
 #if nsel_CONFIG_NO_EXCEPTIONS_SEH
         RaiseException( EXCEPTION_ACCESS_VIOLATION, EXCEPTION_NONCONTINUABLE, 0, NULL );
 #else
-        assert( false && detail::text("throw bad_expected_access<std::exception_ptr>{ e };") );
+        nsel_CONFIG_ASSERT( false && detail::text("throw bad_expected_access<std::exception_ptr>{ e };") );
 #endif
     }
 };
@@ -1771,7 +1777,7 @@ struct error_traits< std::error_code >
 #if nsel_CONFIG_NO_EXCEPTIONS_SEH
         RaiseException( EXCEPTION_ACCESS_VIOLATION, EXCEPTION_NONCONTINUABLE, 0, NULL );
 #else
-        assert( false && detail::text("throw std::system_error( e );") );
+        nsel_CONFIG_ASSERT( false && detail::text("throw std::system_error( e );") );
 #endif
     }
 };
@@ -2234,34 +2240,34 @@ public:
 
     constexpr value_type const * operator ->() const
     {
-        return assert( has_value() ), contained.value_ptr();
+        return nsel_CONFIG_ASSERT( has_value() ), contained.value_ptr();
     }
 
     value_type * operator ->()
     {
-        return assert( has_value() ), contained.value_ptr();
+        return nsel_CONFIG_ASSERT( has_value() ), contained.value_ptr();
     }
 
     constexpr value_type const & operator *() const &
     {
-        return assert( has_value() ), contained.value();
+        return nsel_CONFIG_ASSERT( has_value() ), contained.value();
     }
 
     value_type & operator *() &
     {
-        return assert( has_value() ), contained.value();
+        return nsel_CONFIG_ASSERT( has_value() ), contained.value();
     }
 
 #if !nsel_COMPILER_GNUC_VERSION || nsel_COMPILER_GNUC_VERSION >= 490
 
     constexpr value_type const && operator *() const &&
     {
-        return std::move( ( assert( has_value() ), contained.value() ) );
+        return std::move( ( nsel_CONFIG_ASSERT( has_value() ), contained.value() ) );
     }
 
     nsel_constexpr14 value_type && operator *() &&
     {
-        return std::move( ( assert( has_value() ), contained.value() ) );
+        return std::move( ( nsel_CONFIG_ASSERT( has_value() ), contained.value() ) );
     }
 
 #endif
@@ -2313,24 +2319,24 @@ public:
 
     constexpr error_type const & error() const &
     {
-        return assert( ! has_value() ), contained.error();
+        return nsel_CONFIG_ASSERT( ! has_value() ), contained.error();
     }
 
     error_type & error() &
     {
-        return assert( ! has_value() ), contained.error();
+        return nsel_CONFIG_ASSERT( ! has_value() ), contained.error();
     }
 
 #if !nsel_COMPILER_GNUC_VERSION || nsel_COMPILER_GNUC_VERSION >= 490
 
     constexpr error_type const && error() const &&
     {
-        return std::move( ( assert( ! has_value() ), contained.error() ) );
+        return std::move( ( nsel_CONFIG_ASSERT( ! has_value() ), contained.error() ) );
     }
 
     error_type && error() &&
     {
-        return std::move( ( assert( ! has_value() ), contained.error() ) );
+        return std::move( ( nsel_CONFIG_ASSERT( ! has_value() ), contained.error() ) );
     }
 
 #endif
@@ -2896,24 +2902,24 @@ public:
 
     constexpr error_type const & error() const &
     {
-        return assert( ! has_value() ), contained.error();
+        return nsel_CONFIG_ASSERT( ! has_value() ), contained.error();
     }
 
     error_type & error() &
     {
-        return assert( ! has_value() ), contained.error();
+        return nsel_CONFIG_ASSERT( ! has_value() ), contained.error();
     }
 
 #if !nsel_COMPILER_GNUC_VERSION || nsel_COMPILER_GNUC_VERSION >= 490
 
     constexpr error_type const && error() const &&
     {
-        return std::move( ( assert( ! has_value() ), contained.error() ) );
+        return std::move( ( nsel_CONFIG_ASSERT( ! has_value() ), contained.error() ) );
     }
 
     error_type && error() &&
     {
-        return std::move( ( assert( ! has_value() ), contained.error() ) );
+        return std::move( ( nsel_CONFIG_ASSERT( ! has_value() ), contained.error() ) );
     }
 
 #endif
