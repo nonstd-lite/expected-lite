@@ -735,6 +735,22 @@ CASE( "expected: Allows to move-construct from expected: error" )
     EXPECT(  b.error() == 7 );
 }
 
+CASE( "expected<bool>: Converting from expected preserves false values and errors" )
+{
+    expected<int, int> const zero{ 0 };
+    expected<bool, long> a{ zero };
+    EXPECT( a );
+    EXPECT( !a.value() );
+
+    expected<bool, long> b{ expected<int, int>{ unexpect, 7 } };
+    EXPECT( !b );
+    EXPECT( b.error() == 7 );
+
+    expected<bool, Explicit> c{ expected<int, int>{ 0 } };
+    EXPECT( c );
+    EXPECT( !c.value() );
+}
+
 CASE( "expected: Allows to copy-construct from expected; value, explicit converting" )
 {
     expected<int, char> a = 7;

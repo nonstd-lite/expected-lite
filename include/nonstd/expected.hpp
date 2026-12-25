@@ -572,13 +572,25 @@ class expected;
 
 namespace detail {
 
-#if nsel_P2505R >= 3
 template< typename T >
 struct is_expected : std::false_type {};
 
 template< typename T, typename E >
 struct is_expected< expected< T, E > > : std::true_type {};
-#endif // nsel_P2505R >= 3
+
+// For bool, operator bool() on the wrapper reports success, not the stored value.
+template< typename T, typename Other >
+struct converts_from_expected : std::integral_constant< bool,
+    !std::is_same< typename std::remove_cv<T>::type, bool >::value
+    && ( std::is_constructible<T, Other &>::value
+      || std::is_constructible<T, Other &&>::value
+      || std::is_constructible<T, Other const &>::value
+      || std::is_constructible<T, Other const &&>::value
+      || std::is_convertible<Other &, T>::value
+      || std::is_convertible<Other &&, T>::value
+      || std::is_convertible<Other const &, T>::value
+      || std::is_convertible<Other const &&, T>::value )
+> {};
 
 /// discriminated union to hold value or 'error'.
 
@@ -1881,21 +1893,14 @@ public:
         nsel_REQUIRES_T(
             std::is_constructible<    T, U const &>::value
             &&  std::is_constructible<E, G const &>::value
-            && !std::is_constructible<T, expected<U, G>       &    >::value
-            && !std::is_constructible<T, expected<U, G>       &&   >::value
-            && !std::is_constructible<T, expected<U, G> const &    >::value
-            && !std::is_constructible<T, expected<U, G> const &&   >::value
-            && !std::is_convertible<     expected<U, G>       & , T>::value
-            && !std::is_convertible<     expected<U, G>       &&, T>::value
-            && !std::is_convertible<     expected<U, G> const & , T>::value
-            && !std::is_convertible<     expected<U, G> const &&, T>::value
+            && !detail::converts_from_expected< T, expected<U, G> >::value
             && (!std::is_convertible<U const &, T>::value || !std::is_convertible<G const &, E>::value ) /*=> explicit */
         )
     >
     nsel_constexpr14 explicit expected( expected<U, G> const & other )
     : contained( other.has_value() )
     {
-        if ( has_value() ) contained.construct_value( T{ other.contained.value() } );
+        if ( has_value() ) contained.emplace_value( other.contained.value() );
         else               contained.construct_error( E{ other.contained.error() } );
     }
 
@@ -1903,14 +1908,7 @@ public:
         nsel_REQUIRES_T(
             std::is_constructible<    T, U const &>::value
             &&  std::is_constructible<E, G const &>::value
-            && !std::is_constructible<T, expected<U, G>       &    >::value
-            && !std::is_constructible<T, expected<U, G>       &&   >::value
-            && !std::is_constructible<T, expected<U, G> const &    >::value
-            && !std::is_constructible<T, expected<U, G> const &&   >::value
-            && !std::is_convertible<     expected<U, G>       & , T>::value
-            && !std::is_convertible<     expected<U, G>       &&, T>::value
-            && !std::is_convertible<     expected<U, G> const  &, T>::value
-            && !std::is_convertible<     expected<U, G> const &&, T>::value
+            && !detail::converts_from_expected< T, expected<U, G> >::value
             && !(!std::is_convertible<U const &, T>::value || !std::is_convertible<G const &, E>::value ) /*=> non-explicit */
         )
     >
@@ -1925,21 +1923,14 @@ public:
         nsel_REQUIRES_T(
             std::is_constructible<    T, U>::value
             &&  std::is_constructible<E, G>::value
-            && !std::is_constructible<T, expected<U, G>       &    >::value
-            && !std::is_constructible<T, expected<U, G>       &&   >::value
-            && !std::is_constructible<T, expected<U, G> const &    >::value
-            && !std::is_constructible<T, expected<U, G> const &&   >::value
-            && !std::is_convertible<     expected<U, G>       & , T>::value
-            && !std::is_convertible<     expected<U, G>       &&, T>::value
-            && !std::is_convertible<     expected<U, G> const & , T>::value
-            && !std::is_convertible<     expected<U, G> const &&, T>::value
+            && !detail::converts_from_expected< T, expected<U, G> >::value
             && (!std::is_convertible<U, T>::value || !std::is_convertible<G, E>::value ) /*=> explicit */
         )
     >
     nsel_constexpr14 explicit expected( expected<U, G> && other )
     : contained( other.has_value() )
     {
-        if ( has_value() ) contained.construct_value( T{ std::move( other.contained.value() ) } );
+        if ( has_value() ) contained.emplace_value( std::move( other.contained.value() ) );
         else               contained.construct_error( E{ std::move( other.contained.error() ) } );
     }
 
@@ -1947,14 +1938,7 @@ public:
         nsel_REQUIRES_T(
             std::is_constructible<    T, U>::value
             &&  std::is_constructible<E, G>::value
-            && !std::is_constructible<T, expected<U, G>      &     >::value
-            && !std::is_constructible<T, expected<U, G>      &&    >::value
-            && !std::is_constructible<T, expected<U, G> const &    >::value
-            && !std::is_constructible<T, expected<U, G> const &&   >::value
-            && !std::is_convertible<     expected<U, G>       & , T>::value
-            && !std::is_convertible<     expected<U, G>       &&, T>::value
-            && !std::is_convertible<     expected<U, G> const & , T>::value
-            && !std::is_convertible<     expected<U, G> const &&, T>::value
+            && !detail::converts_from_expected< T, expected<U, G> >::value
             && !(!std::is_convertible<U, T>::value || !std::is_convertible<G, E>::value ) /*=> non-explicit */
         )
     >
@@ -1981,6 +1965,8 @@ public:
             std::is_constructible<T,U&&>::value
             && !std::is_same<typename std20::remove_cvref<U>::type, nonstd_lite_in_place_t(U)>::value
             && !std::is_same<        expected<T,E>     , typename std20::remove_cvref<U>::type>::value
+            && !( std::is_same< typename std::remove_cv<T>::type, bool >::value
+               && detail::is_expected< typename std20::remove_cvref<U>::type >::value )
             && !std::is_same<nonstd::unexpected_type<E>, typename std20::remove_cvref<U>::type>::value
             && !std::is_convertible<U&&,T>::value /*=> explicit */
         )
@@ -2000,6 +1986,8 @@ public:
             std::is_constructible<T,U&&>::value
             && !std::is_same<typename std20::remove_cvref<U>::type, nonstd_lite_in_place_t(U)>::value
             && !std::is_same<        expected<T,E>     , typename std20::remove_cvref<U>::type>::value
+            && !( std::is_same< typename std::remove_cv<T>::type, bool >::value
+               && detail::is_expected< typename std20::remove_cvref<U>::type >::value )
             && !std::is_same<nonstd::unexpected_type<E>, typename std20::remove_cvref<U>::type>::value
             &&  std::is_convertible<U&&,T>::value /*=> non-explicit */
         )
