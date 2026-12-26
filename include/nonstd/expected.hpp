@@ -1000,7 +1000,8 @@ public:
         else                     this->construct_error( other.error() );
     }
 
-    storage_t(storage_t && other )
+    storage_t( storage_t && other )
+        noexcept( std::is_nothrow_move_constructible<T>::value && std::is_nothrow_move_constructible<E>::value )
         : storage_t_impl<T, E>( other.has_value() )
     {
         if ( this->has_value() ) this->construct_value( std::move( other.value() ) );
@@ -1026,7 +1027,8 @@ public:
         else                     this->construct_error( other.error() );
     }
 
-    storage_t(storage_t && other )
+    storage_t( storage_t && other )
+        noexcept( std::is_nothrow_move_constructible<E>::value )
         : storage_t_impl<void, E>( other.has_value() )
     {
         if ( this->has_value() ) ;
@@ -1090,6 +1092,7 @@ public:
     storage_t( storage_t const & other ) = delete;
 
     storage_t( storage_t && other )
+        noexcept( std::is_nothrow_move_constructible<T>::value && std::is_nothrow_move_constructible<E>::value )
         : storage_t_impl<T, E>( other.has_value() )
     {
         if ( this->has_value() ) this->construct_value( std::move( other.value() ) );
@@ -1111,6 +1114,7 @@ public:
     storage_t( storage_t const & other ) = delete;
 
     storage_t( storage_t && other )
+        noexcept( std::is_nothrow_move_constructible<E>::value )
         : storage_t_impl<void, E>( other.has_value() )
     {
         if ( this->has_value() ) ;
