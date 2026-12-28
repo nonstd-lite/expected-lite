@@ -719,15 +719,22 @@ CASE( "expected: Has a noexcept move constructor if the value and error types ha
 #if nsel_USES_STD_EXPECTED
     EXPECT( !!"std::expected is used." );
 #else
-    struct ThrowingMove { ThrowingMove() {} ThrowingMove( ThrowingMove const & ) {} ThrowingMove( ThrowingMove && ) noexcept(false) {} };
+    struct ThrowingMove
+    {
+        ThrowingMove() {}
+        ThrowingMove( ThrowingMove const & ) {}
+        ThrowingMove( ThrowingMove      && ) noexcept(false) {}
+    };
 
-    EXPECT( (  std::is_nothrow_move_constructible< expected<int, char> >::value ) );
+    EXPECT( (  std::is_nothrow_move_constructible< expected<int , char> >::value ) );
     EXPECT( (  std::is_nothrow_move_constructible< expected<void, char> >::value ) );
-    EXPECT( (  std::is_nothrow_move_constructible< expected<std::unique_ptr<int>, char> >::value ) );
-    EXPECT( (  std::is_nothrow_move_constructible< expected<void, std::unique_ptr<int>> >::value ) );
-    EXPECT( ( !std::is_nothrow_move_constructible< expected<ThrowingMove, char> >::value ) );
-    EXPECT( ( !std::is_nothrow_move_constructible< expected<int, ThrowingMove> >::value ) );
-    EXPECT( ( !std::is_nothrow_move_constructible< expected<void, ThrowingMove> >::value ) );
+
+    EXPECT( (  std::is_nothrow_move_constructible< expected<std::unique_ptr<int>, char>                 >::value ) );
+    EXPECT( (  std::is_nothrow_move_constructible< expected<                void, std::unique_ptr<int>> >::value ) );
+
+    EXPECT( ( !std::is_nothrow_move_constructible< expected<ThrowingMove, char>         >::value ) );
+    EXPECT( ( !std::is_nothrow_move_constructible< expected<        int , ThrowingMove> >::value ) );
+    EXPECT( ( !std::is_nothrow_move_constructible< expected<        void, ThrowingMove> >::value ) );
 #endif
 }
 

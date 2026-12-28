@@ -440,6 +440,7 @@ expected: Allows to default construct from noncopyable, noncopyable value type
 expected: Allows to default construct from noncopyable, noncopyable error type
 expected: Allows to copy-construct from expected: value
 expected: Allows to copy-construct from expected: error
+expected: Has a noexcept move constructor if the value and error types have one
 expected: Allows to move-construct from expected: value
 expected: Allows to move-construct from expected: error
 expected: Allows to copy-construct from expected; value, explicit converting
