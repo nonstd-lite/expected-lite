@@ -2292,10 +2292,11 @@ CASE( "issue-38" "[.issue-38-test]" )
         EXPECT_NOT( ebf.value()     );
     }
 
-    // Should disallow to construct expected<bool> from expected<>:
+    // Disallow to construct expected<bool> from expected<>:
     // See constructor 6 at https://en.cppreference.com/cpp/utility/expected/expected
     // - If T is (possibly cv-qualified) bool, std::remove_cvref_t<U> is not a specialization of std::expected.
     {
+#if 0
         expected<bool, int> ebt( expected<int, int>( 7 ) );
         expected<bool, int> ebf( expected<int, int>( 0 ) );
 
@@ -2304,6 +2305,7 @@ CASE( "issue-38" "[.issue-38-test]" )
 
         EXPECT(     ebf.has_value() );
         EXPECT_NOT( ebf.value()     );  // fails
+#endif
     }
 }
 

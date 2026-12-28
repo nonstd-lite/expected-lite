@@ -1982,6 +1982,7 @@ public:
             && !std::is_same<typename std20::remove_cvref<U>::type, nonstd_lite_in_place_t(U)>::value
             && !std::is_same<        expected<T,E>     , typename std20::remove_cvref<U>::type>::value
             && !std::is_same<nonstd::unexpected_type<E>, typename std20::remove_cvref<U>::type>::value
+            && !( std::is_same< typename std::remove_cv<T>::type, bool >::value && detail::is_expected< typename std20::remove_cvref<U>::type >::value )
             && !std::is_convertible<U&&,T>::value /*=> explicit */
         )
     >
@@ -2001,6 +2002,7 @@ public:
             && !std::is_same<typename std20::remove_cvref<U>::type, nonstd_lite_in_place_t(U)>::value
             && !std::is_same<        expected<T,E>     , typename std20::remove_cvref<U>::type>::value
             && !std::is_same<nonstd::unexpected_type<E>, typename std20::remove_cvref<U>::type>::value
+            && !( std::is_same< typename std::remove_cv<T>::type, bool >::value && detail::is_expected< typename std20::remove_cvref<U>::type >::value )
             &&  std::is_convertible<U&&,T>::value /*=> non-explicit */
         )
     >
