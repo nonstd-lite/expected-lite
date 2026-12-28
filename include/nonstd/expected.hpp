@@ -1939,8 +1939,8 @@ public:
     nsel_constexpr14 explicit expected( expected<U, G> && other )
     : contained( other.has_value() )
     {
-        if ( has_value() ) contained.construct_value( T{ std::move( other.contained.value() ) } );
-        else               contained.construct_error( E{ std::move( other.contained.error() ) } );
+        if ( has_value() ) contained.emplace_value( std::move( other.contained.value() ) );
+        else               contained.emplace_error( std::move( other.contained.error() ) );
     }
 
     template< typename U, typename G
