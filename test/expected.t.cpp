@@ -1436,7 +1436,7 @@ CASE( "expected: Allows to transform value" " [monadic p2505r3]" )
         EXPECT( ue.transform( mul2 ).error() == 42 );
     }
 
-    expected<std::vector<int>, int>{std::vector<int>{}}.transform([](const std::vector<int>&) { });
+    (void) expected<std::vector<int>, int>{std::vector<int>{}}.transform([](const std::vector<int>&) { });
 
 #if nsel_P2505R >= 5
     // R5 changed remove_cvref_t to remove_cv_t in transform/transform_error, which broke data member pointer transforms,
@@ -1844,7 +1844,7 @@ CASE( "expected<void>: Allows to call argless functions with and_then" " [monadi
     {
         bool called = false;
         expected<void, int> e;
-        e.and_then( [&called]() -> expected<void, int> {
+        (void) e.and_then( [&called]() -> expected<void, int> {
             called = true;
             return {};
         } );
@@ -1853,7 +1853,7 @@ CASE( "expected<void>: Allows to call argless functions with and_then" " [monadi
 
     {
         bool called = false;
-        expected<void, int>{}.and_then( [&called]() -> expected<void, int> {
+        (void) expected<void, int>{}.and_then( [&called]() -> expected<void, int> {
             called = true;
             return {};
         } );
@@ -1862,7 +1862,7 @@ CASE( "expected<void>: Allows to call argless functions with and_then" " [monadi
 
     {
         bool called = false;
-        expected<void, int>{ unexpect, 42 }.and_then( [&called]() -> expected<void, int> {
+        (void) expected<void, int>{ unexpect, 42 }.and_then( [&called]() -> expected<void, int> {
             called = true;
             return {};
         } );
