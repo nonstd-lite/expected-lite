@@ -2276,6 +2276,37 @@ nonstd::expected< MyNonCopyableObject, Error > create_moveable()
 
 } // namespace issue_32
 
+CASE( "issue-38" "[.issue-38-test]" )
+{
+    // Allows to construct expected<bool> from bool:
+    {
+        bool True  = true;
+        bool False = false;
+        expected<bool, int> ebt( std::move( True  ) );
+        expected<bool, int> ebf( std::move( False ) );
+
+        EXPECT( ebt.has_value() );
+        EXPECT( ebt.value()     );
+
+        EXPECT(     ebf.has_value() );
+        EXPECT_NOT( ebf.value()     );
+    }
+
+    // Should disallow to construct expected<bool> from expected<>:
+    // See constructor 6 at https://en.cppreference.com/cpp/utility/expected/expected
+    // - If T is (possibly cv-qualified) bool, std::remove_cvref_t<U> is not a specialization of std::expected.
+    {
+        expected<bool, int> ebt( expected<int, int>( 7 ) );
+        expected<bool, int> ebf( expected<int, int>( 0 ) );
+
+        EXPECT( ebt.has_value() );
+        EXPECT( ebt.value()     );
+
+        EXPECT(     ebf.has_value() );
+        EXPECT_NOT( ebf.value()     );  // fails
+    }
+}
+
 CASE( "pr-41" "[.pr-41-test]" )
 {
     expected<int, int> a{7};
