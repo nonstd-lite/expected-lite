@@ -2229,7 +2229,14 @@ public:
 
         if      (   bool(*this) &&   bool(other) ) { swap( contained.value(), other.contained.value() ); }
         else if ( ! bool(*this) && ! bool(other) ) { swap( contained.error(), other.contained.error() ); }
-        else if (   bool(*this) && ! bool(other) ) { error_type t( std::move( other.error() ) );
+        else if (   bool(*this) && ! bool(other) ) {
+#if !nsel_CONFIG_NO_EXCEPTIONS
+                                                     swap_value_error( other,
+                                                         std::integral_constant<bool,
+                                                             std::is_nothrow_move_constructible<E>::value
+                                                             || ! std::is_nothrow_move_constructible<T>::value>() );
+#else
+                                                     error_type t( std::move( other.error() ) );
                                                      other.contained.destruct_error();
                                                      other.contained.construct_value( std::move( contained.value() ) );
                                                      contained.destruct_value();
@@ -2238,6 +2245,7 @@ public:
                                                      bool other_has_value = other.has_value();
                                                      other.contained.set_has_value(has_value);
                                                      contained.set_has_value(other_has_value);
+#endif
                                                    }
         else if ( ! bool(*this) &&   bool(other) ) { other.swap( *this ); }
     }
@@ -2727,6 +2735,57 @@ public:
 //  'see below' then(F&& func);
 
 private:
+#if !nsel_CONFIG_NO_EXCEPTIONS
+    void swap_value_error( expected & other, std::true_type )
+    {
+        error_type t( std::move( other.error() ) );
+        other.contained.destruct_error();
+        try
+        {
+            other.contained.construct_value( std::move( contained.value() ) );
+        }
+        catch (...)
+        {
+            other.contained.construct_error( std::move( t ) );
+            throw;
+        }
+        other.contained.set_has_value( true );
+        contained.destruct_value();
+        try
+        {
+            contained.construct_error( std::move( t ) );
+        }
+        catch (...)
+        {
+            contained.construct_value( std::move( other.contained.value() ) );
+            other.contained.destruct_value();
+            other.contained.construct_error( std::move( t ) );
+            other.contained.set_has_value( false );
+            throw;
+        }
+        contained.set_has_value( false );
+    }
+
+    void swap_value_error( expected & other, std::false_type )
+    {
+        value_type t( std::move( contained.value() ) );
+        contained.destruct_value();
+        try
+        {
+            contained.construct_error( std::move( other.error() ) );
+        }
+        catch (...)
+        {
+            contained.construct_value( std::move( t ) );
+            throw;
+        }
+        other.contained.destruct_error();
+        other.contained.construct_value( std::move( t ) );
+        other.contained.set_has_value( true );
+        contained.set_has_value( false );
+    }
+#endif
+
     detail::storage_t
     <
         T
