@@ -91,7 +91,9 @@
 
 #if !defined(nsel_CONFIG_NO_NODISCARD)
 # define nsel_CONFIG_NO_NODISCARD  0
-#else
+#elif ( 0 * nsel_CONFIG_NO_NODISCARD + 1 ) == 0
+// Keep an empty definition as an opt-out: 0 * (+1) instead of (0 * value) + 1.
+# undef nsel_CONFIG_NO_NODISCARD
 # define nsel_CONFIG_NO_NODISCARD  1
 #endif
 
