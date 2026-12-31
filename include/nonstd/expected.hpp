@@ -91,8 +91,6 @@
 
 #if !defined(nsel_CONFIG_NO_NODISCARD)
 # define nsel_CONFIG_NO_NODISCARD  0
-#else
-# define nsel_CONFIG_NO_NODISCARD  1
 #endif
 
 // Control presence of C++ exception handling (try and auto discover):

@@ -49,6 +49,7 @@ CASE( "expected-lite configuration" "[.expected][.config]" )
     expected_PRESENT( nsel_CONFIG_WIN32_LEAN_AND_MEAN );
     expected_PRESENT( nsel_CONFIG_NO_EXCEPTIONS );
     expected_PRESENT( nsel_CONFIG_NO_EXCEPTIONS_SEH );
+    expected_PRESENT( nsel_CONFIG_NO_NODISCARD );
     expected_PRESENT( nsel_CPLUSPLUS );
 }
 
