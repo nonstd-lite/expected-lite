@@ -11,6 +11,8 @@
 
 #include <cassert>
 #include <memory>
+#include <set>
+#include <stdexcept>
 #include "expected-main.t.hpp"
 
 #ifndef nsel_CONFIG_CONFIRMS_COMPILATION_ERRORS
@@ -1163,6 +1165,265 @@ CASE( "expected: Destroys the old error after swapping value and error" )
     }
     EXPECT( resource.use_count() == 1 );
 }
+
+#if !nsel_CONFIG_NO_EXCEPTIONS
+
+namespace {
+
+struct SwapLifetimeStats
+{
+    std::set<const void *> live;
+    int use_after_destroy = 0;
+    int double_destroy = 0;
+    int throw_after_moves = -1;
+};
+
+struct SwapTrackedBase
+{
+    SwapLifetimeStats * stats;
+    int * ptr;
+
+    SwapTrackedBase( SwapLifetimeStats * s, int v )
+    : stats( s )
+    , ptr( new int( v ) )
+    {
+        stats->live.insert( this );
+    }
+
+    int read() const
+    {
+        if ( stats->live.count( this ) == 0 )
+        {
+            ++stats->use_after_destroy;
+            return -1;
+        }
+        return ptr ? *ptr : 0;
+    }
+
+    ~SwapTrackedBase()
+    {
+        if ( stats->live.erase( this ) == 0 )
+        {
+            ++stats->double_destroy;
+            return;
+        }
+        delete ptr;
+    }
+
+protected:
+    SwapTrackedBase( SwapLifetimeStats * s, int * p ) noexcept
+    : stats( s )
+    , ptr( p )
+    {
+        stats->live.insert( this );
+    }
+
+    void move_assign( SwapTrackedBase && other ) noexcept
+    {
+        if ( this != &other )
+        {
+            delete ptr;
+            stats = other.stats;
+            ptr = other.ptr;
+            other.ptr = nullptr;
+        }
+    }
+};
+
+struct SwapNothrowTracked : SwapTrackedBase
+{
+    using SwapTrackedBase::SwapTrackedBase;
+
+    SwapNothrowTracked( SwapNothrowTracked && other ) noexcept
+    : SwapTrackedBase( other.stats, other.ptr )
+    {
+        other.ptr = nullptr;
+    }
+
+    SwapNothrowTracked & operator=( SwapNothrowTracked && other ) noexcept
+    {
+        move_assign( std::move( other ) );
+        return *this;
+    }
+};
+
+struct SwapThrowingTracked : SwapTrackedBase
+{
+    using SwapTrackedBase::SwapTrackedBase;
+
+    SwapThrowingTracked( SwapThrowingTracked && other ) noexcept( false )
+    : SwapTrackedBase( other.stats, nullptr )
+    {
+        if ( stats->throw_after_moves == 0 )
+        {
+            stats->throw_after_moves = -1;
+            throw std::runtime_error( "SwapThrowingTracked move failed" );
+        }
+        if ( stats->throw_after_moves > 0 )
+        {
+            --stats->throw_after_moves;
+        }
+        ptr = other.ptr;
+        other.ptr = nullptr;
+    }
+
+    SwapThrowingTracked & operator=( SwapThrowingTracked && other ) noexcept
+    {
+        move_assign( std::move( other ) );
+        return *this;
+    }
+};
+
+} // anonymous namespace
+
+CASE( "expected: Preserves invariants when swap throws while moving value" )
+{
+    using Value = SwapThrowingTracked;
+    using Error = SwapNothrowTracked;
+
+    SETUP("") {
+
+    SECTION( "value-error, member swap" )
+    {
+        SwapLifetimeStats stats;
+        {
+            expected<Value, Error> a{ in_place, &stats, 10 };
+            expected<Value, Error> b{ unexpect, &stats, 404 };
+
+            stats.throw_after_moves = 0;
+            EXPECT_THROWS_AS( a.swap( b ), std::runtime_error );
+
+            EXPECT( a.has_value() );
+            EXPECT( !b.has_value() );
+            EXPECT( b.error().read() == 404 );
+            EXPECT( stats.use_after_destroy == 0 );
+        }
+        EXPECT( stats.double_destroy == 0 );
+        EXPECT( stats.live.empty() );
+    }
+
+    SECTION( "error-value, member swap" )
+    {
+        SwapLifetimeStats stats;
+        {
+            expected<Value, Error> a{ unexpect, &stats, 404 };
+            expected<Value, Error> b{ in_place, &stats, 10 };
+
+            stats.throw_after_moves = 0;
+            EXPECT_THROWS_AS( a.swap( b ), std::runtime_error );
+
+            EXPECT( !a.has_value() );
+            EXPECT( b.has_value() );
+            EXPECT( a.error().read() == 404 );
+            EXPECT( stats.use_after_destroy == 0 );
+        }
+        EXPECT( stats.double_destroy == 0 );
+        EXPECT( stats.live.empty() );
+    }
+
+    }
+}
+
+CASE( "expected: Preserves invariants when swap throws while moving error" )
+{
+    using Value = SwapNothrowTracked;
+    using Error = SwapThrowingTracked;
+
+    SETUP("") {
+
+    SECTION( "value-error, first error move throws" )
+    {
+        SwapLifetimeStats stats;
+        {
+            expected<Value, Error> a{ in_place, &stats, 10 };
+            expected<Value, Error> b{ unexpect, &stats, 404 };
+
+            stats.throw_after_moves = 0;
+            EXPECT_THROWS_AS( a.swap( b ), std::runtime_error );
+
+            EXPECT( a.has_value() );
+            EXPECT( !b.has_value() );
+            EXPECT( (*a).read() == 10 );
+            EXPECT( b.error().read() == 404 );
+            EXPECT( stats.use_after_destroy == 0 );
+        }
+        EXPECT( stats.double_destroy == 0 );
+        EXPECT( stats.live.empty() );
+    }
+
+    SECTION( "error-value, member swap" )
+    {
+        SwapLifetimeStats stats;
+        {
+            expected<Value, Error> a{ unexpect, &stats, 404 };
+            expected<Value, Error> b{ in_place, &stats, 10 };
+
+            stats.throw_after_moves = 0;
+            EXPECT_THROWS_AS( a.swap( b ), std::runtime_error );
+
+            EXPECT( !a.has_value() );
+            EXPECT( b.has_value() );
+            EXPECT( a.error().read() == 404 );
+            EXPECT( (*b).read() == 10 );
+            EXPECT( stats.use_after_destroy == 0 );
+        }
+        EXPECT( stats.double_destroy == 0 );
+        EXPECT( stats.live.empty() );
+    }
+
+    }
+}
+
+CASE( "expected: Preserves invariants when both types can throw on move during swap" )
+{
+    using Value = SwapThrowingTracked;
+    using Error = SwapThrowingTracked;
+
+    SETUP("") {
+
+    SECTION( "value-error, value move throws" )
+    {
+        SwapLifetimeStats stats;
+        {
+            expected<Value, Error> a{ in_place, &stats, 10 };
+            expected<Value, Error> b{ unexpect, &stats, 404 };
+
+            stats.throw_after_moves = 1;
+            EXPECT_THROWS_AS( a.swap( b ), std::runtime_error );
+
+            EXPECT( a.has_value() );
+            EXPECT( !b.has_value() );
+            EXPECT( b.error().read() == 404 );
+            EXPECT( stats.use_after_destroy == 0 );
+        }
+        EXPECT( stats.double_destroy == 0 );
+        EXPECT( stats.live.empty() );
+    }
+
+    SECTION( "value-error, second error move throws" )
+    {
+        SwapLifetimeStats stats;
+        {
+            expected<Value, Error> a{ in_place, &stats, 10 };
+            expected<Value, Error> b{ unexpect, &stats, 404 };
+
+            stats.throw_after_moves = 2;
+            EXPECT_THROWS_AS( a.swap( b ), std::runtime_error );
+
+            EXPECT( a.has_value() );
+            EXPECT( !b.has_value() );
+            EXPECT( (*a).read() == 10 );
+            EXPECT( b.error().read() == 404 );
+            EXPECT( stats.use_after_destroy == 0 );
+        }
+        EXPECT( stats.double_destroy == 0 );
+        EXPECT( stats.live.empty() );
+    }
+
+    }
+}
+
+#endif // !nsel_CONFIG_NO_EXCEPTIONS
 
 // x.x.4.5 expected<> observers
 
