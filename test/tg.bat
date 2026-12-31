@@ -23,7 +23,8 @@ set unit_select=-Dnsel_CONFIG_SELECT_%UCAP%=nsel_%UCAP%_DEFAULT
 ::set unit_select=-Dnsel_CONFIG_SELECT_%UCAP%=nsel_%UCAP%_NONSTD
 ::set unit_select=-Dnsel_CONFIG_SELECT_%UCAP%=nsel_%UCAP%_STD
 
-set unit_config=
+set unit_config=^
+    -Dnsel_CONFIG_NO_NODISCARD=0
 
 rem -flto / -fwhole-program
 set  optflags=-O2
